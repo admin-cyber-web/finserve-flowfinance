@@ -613,6 +613,69 @@ const schema = defineSchema(
       .index("by_date", ["dateKey"])
       .index("by_status", ["status"]),
 
+    /* ---------------------- BOD / EOD branch cash -------------------------- */
+
+    bodRecords: defineTable({
+      branchId: v.id("branches"),
+      dateKey: v.string(), // YYYY-MM-DD (IST)
+      previousClosingCash: v.number(),
+      bankCashReceived: v.number(),
+      authorizedTransferReceived: v.number(),
+      otherOpeningAdjustments: v.number(),
+      firstDayOpeningBalance: v.optional(v.number()),
+      expectedOpeningCash: v.number(),
+      actualOpeningCash: v.number(),
+      difference: v.number(),
+      explanation: v.optional(v.string()),
+      isFirstDay: v.boolean(),
+      submittedBy: v.id("profiles"),
+      submittedAt: v.number(),
+      verifiedBy: v.optional(v.id("profiles")),
+      verifiedAt: v.optional(v.number()),
+      status: v.string(), // SUBMITTED | VERIFIED | REJECTED
+    })
+      .index("by_branch_date", ["branchId", "dateKey"])
+      .index("by_date", ["dateKey"])
+      .index("by_branch", ["branchId", "submittedAt"]),
+
+    eodRecords: defineTable({
+      branchId: v.id("branches"),
+      dateKey: v.string(),
+      bodRecordId: v.optional(v.id("bodRecords")),
+      openingCash: v.number(),
+      totalCashReceived: v.number(),
+      totalCashPaid: v.number(),
+      expectedClosingCash: v.number(),
+      denomination: v.object({
+        n500: v.number(),
+        n200: v.number(),
+        n100: v.number(),
+        n50: v.number(),
+        n20: v.number(),
+        n10: v.number(),
+        n5: v.number(),
+        n2: v.number(),
+        n1: v.number(),
+      }),
+      actualClosingCash: v.number(),
+      shortage: v.number(),
+      excess: v.number(),
+      transactionCount: v.number(),
+      pendingSummary: v.optional(v.string()),
+      explanation: v.optional(v.string()),
+      submittedBy: v.id("profiles"),
+      submittedAt: v.number(),
+      status: v.string(), // SUBMITTED | VERIFIED | REOPENED
+      locked: v.boolean(),
+      reopenedBy: v.optional(v.id("profiles")),
+      reopenedAt: v.optional(v.number()),
+      reopenReason: v.optional(v.string()),
+      auditRef: v.optional(v.string()),
+    })
+      .index("by_branch_date", ["branchId", "dateKey"])
+      .index("by_date", ["dateKey"])
+      .index("by_branch", ["branchId", "submittedAt"]),
+
     expenses: defineTable({
       code: v.string(), // EX0001
       profileId: v.id("profiles"),

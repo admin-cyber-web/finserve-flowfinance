@@ -29,6 +29,7 @@ import {
   ChevronDown,
   User,
   Building,
+  CalendarClock,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
@@ -117,6 +118,7 @@ const NAV: NavItem[] = [
   },
   { to: "/dashboard/security", label: "Security & Devices", icon: ShieldCheck, role: "SUPER_ADMIN" },
   { to: "/dashboard/cash", label: "Cash & Handovers", icon: HandCoins, permission: "cash_handover" },
+  { to: "/dashboard/bod-eod", label: "BOD / EOD", icon: CalendarClock, permission: "cash_handover" },
   { to: "/dashboard/overdue", label: "Overdue & Recovery", icon: AlertTriangle, permission: "reports" },
   { to: "/dashboard/reports", label: "Reports", icon: FileBarChart, permission: "reports" },
   { to: "/dashboard/accounting", label: "Accounting", icon: BookOpen, permission: "accounting" },
@@ -135,6 +137,7 @@ const TITLES: Record<string, string> = {
   "/dashboard/users": "User Management",
   "/dashboard/security": "Security & Device Management",
   "/dashboard/cash": "Cash & Handovers",
+  "/dashboard/bod-eod": "BOD / EOD Management",
   "/dashboard/overdue": "Overdue & Recovery",
   "/dashboard/reports": "Reports",
   "/dashboard/accounting": "Accounting",

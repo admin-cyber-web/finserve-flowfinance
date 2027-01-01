@@ -15,6 +15,7 @@ import type * as admin from "../admin.js";
 import type * as auth from "../auth.js";
 import type * as auth_emailOtp from "../auth/emailOtp.js";
 import type * as auth_staffCredentials from "../auth/staffCredentials.js";
+import type * as bodEod from "../bodEod.js";
 import type * as cash from "../cash.js";
 import type * as cleanup from "../cleanup.js";
 import type * as clients from "../clients.js";
@@ -45,6 +46,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   "auth/emailOtp": typeof auth_emailOtp;
   "auth/staffCredentials": typeof auth_staffCredentials;
+  bodEod: typeof bodEod;
   cash: typeof cash;
   cleanup: typeof cleanup;
   clients: typeof clients;

@@ -10,6 +10,7 @@ import AdminHome from "./dashboard/AdminHome";
 import Approvals from "./dashboard/Approvals";
 import Audit from "./dashboard/Audit";
 import Accounting from "./dashboard/Accounting";
+import BodEod from "./dashboard/BodEod";
 import Cash from "./dashboard/Cash";
 import ClientDetail from "./dashboard/ClientDetail";
 import ClientEdit from "./dashboard/ClientEdit";
@@ -145,6 +146,7 @@ export default function Dashboard() {
       <Route path="overdue" element={<Overdue />} />
       <Route path="accounting" element={<Accounting />} />
       <Route path="audit" element={<Audit />} />
+      <Route path="bod-eod" element={<BodEod />} />
       <Route path="branches" element={<Branches />} />
       <Route path="centres" element={<Centres />} />
       <Route path="security" element={<SecurityDevicePanel />} />
