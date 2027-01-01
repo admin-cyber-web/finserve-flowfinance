@@ -51,37 +51,37 @@
    ============================================================ */
 :root {
   --radius: 0rem; /* square corners everywhere */
-  --background: #fff9f2; /* soft saffron white */
-  --foreground: #292524; /* warm stone text */
+  --background: #faf6ef; /* soft cream background */
+  --foreground: #1f2a24; /* deep ink text */
   --card: #ffffff;
-  --card-foreground: #292524;
+  --card-foreground: #1f2a24;
   --popover: #ffffff;
-  --popover-foreground: #292524;
-  --primary: #c95600; /* deep saffron */
+  --popover-foreground: #1f2a24;
+  --primary: #16a34a; /* emerald primary */
   --primary-foreground: #ffffff;
-  --secondary: #f07800; /* primary saffron */
-  --secondary-foreground: #292524;
-  --muted: #f7ecdf; /* warm sand */
-  --muted-foreground: #78716c; /* secondary text */
-  --accent: #f07800; /* saffron accent */
-  --accent-foreground: #292524;
+  --secondary: #22c55e; /* sage accent */
+  --secondary-foreground: #14532d;
+  --muted: #eaf3ec; /* light green sand */
+  --muted-foreground: #4b6b57; /* secondary text */
+  --accent: #22c55e; /* sage accent */
+  --accent-foreground: #14532d;
   --destructive: #c02717;
-  --border: #f0e2d2; /* soft sand borders */
-  --input: #d8c6b0;
-  --ring: #f07800;
-  --chart-1: #f07800;
-  --chart-2: #c95600;
+  --border: #d9e7dc; /* soft green borders */
+  --input: #b7d0be;
+  --ring: #22c55e;
+  --chart-1: #22c55e;
+  --chart-2: #16a34a;
   --chart-3: #21864a;
-  --chart-4: #a34400;
+  --chart-4: #15803d;
   --chart-5: #c02717;
-  --sidebar: #a34400; /* deep saffron sidebar */
-  --sidebar-foreground: #fff4e5;
-  --sidebar-primary: #f07800;
-  --sidebar-primary-foreground: #292524;
-  --sidebar-accent: #c95600;
+  --sidebar: #14532d; /* deep emerald sidebar */
+  --sidebar-foreground: #ecfdf5;
+  --sidebar-primary: #22c55e;
+  --sidebar-primary-foreground: #14532d;
+  --sidebar-accent: #16a34a;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #7c3400;
-  --sidebar-ring: #f07800;
+  --sidebar-border: #0f3d22;
+  --sidebar-ring: #22c55e;
 }
 
 /* Extra flat palette used by product components (bg-royal, text-danger, ...) */
@@ -89,15 +89,15 @@
   --font-sans: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     Roboto, Helvetica, Arial, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --color-ink: #292524; /* main text + borders */
-  --color-paper: #fff4e5; /* light saffron background */
-  --color-royal: #c95600; /* deep saffron */
-  --color-navy: #a34400; /* darkest saffron — sidebars, headers */
-  --color-gold: #f07800; /* primary saffron accent */
-  --color-mint: #dcf3e2; /* light success chip */
+  --color-ink: #1f2a24; /* main text + borders */
+  --color-paper: #faf6ef; /* light cream background */
+  --color-royal: #16a34a; /* deep emerald */
+  --color-navy: #14532d; /* darkest emerald — sidebars, headers */
+  --color-gold: #22c55e; /* sage accent */
+  --color-mint: #dcfce7; /* light success chip */
   --color-blush: #fbe2dd; /* light danger chip */
-  --color-sky: #ffead6; /* light saffron info chip */
-  --color-clay: #f0e2d2; /* warm sand block */
+  --color-sky: #e6f4ea; /* light green info chip */
+  --color-clay: #eaf3ec; /* soft green block */
   --color-success: #21864a;
   --color-warning: #b45309;
   --color-danger: #c02717;
