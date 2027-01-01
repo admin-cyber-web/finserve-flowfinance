@@ -16,7 +16,7 @@ const freebuffIssuer =
 // or be unset. Normalise it to the site domain so token verification works.
 const convexSiteDomain = (
   process.env.CONVEX_SITE_URL ??
-  "https://little-kookabura-409.convex.cloud"
+  "https://disciplined-dragon-3.convex.cloud"
 ).replace(/\.convex\.cloud$/, ".convex.site");
 
 export default {

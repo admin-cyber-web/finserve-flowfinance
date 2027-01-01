@@ -460,3 +460,156 @@ export const reopenEod = mutation({
     return { ok: true };
   },
 });
+
+/* ------------------------------- Reports -------------------------------- */
+
+export const listBodRecords = query({
+  args: {
+    branchId: v.optional(v.id("branches")),
+    dateFrom: v.optional(v.string()),
+    dateTo: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const me = await requireProfile(ctx, { allowInactive: true });
+    let rows = await ctx.db.query("bodRecords").collect();
+    if (me.role !== "SUPER_ADMIN" && me.role !== "ACCOUNTANT") {
+      rows = rows.filter((r: any) => r.branchId === me.branchId);
+    }
+    if (args.branchId) rows = rows.filter((r: any) => r.branchId === args.branchId);
+    if (args.dateFrom) rows = rows.filter((r: any) => r.dateKey >= args.dateFrom!);
+    if (args.dateTo) rows = rows.filter((r: any) => r.dateKey <= args.dateTo!);
+    rows.sort((a: any, b: any) => (a.dateKey < b.dateKey ? 1 : -1));
+    const branches = await ctx.db.query("branches").collect();
+    const byId = new Map(branches.map((b: any) => [b._id, b]));
+    return rows.map((r: any) => ({ ...r, branchName: byId.get(r.branchId)?.name ?? "—" }));
+  },
+});
+
+export const listEodRecords = query({
+  args: {
+    branchId: v.optional(v.id("branches")),
+    dateFrom: v.optional(v.string()),
+    dateTo: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const me = await requireProfile(ctx, { allowInactive: true });
+    let rows = await ctx.db.query("eodRecords").collect();
+    if (me.role !== "SUPER_ADMIN" && me.role !== "ACCOUNTANT") {
+      rows = rows.filter((r: any) => r.branchId === me.branchId);
+    }
+    if (args.branchId) rows = rows.filter((r: any) => r.branchId === args.branchId);
+    if (args.dateFrom) rows = rows.filter((r: any) => r.dateKey >= args.dateFrom!);
+    if (args.dateTo) rows = rows.filter((r: any) => r.dateKey <= args.dateTo!);
+    rows.sort((a: any, b: any) => (a.dateKey < b.dateKey ? 1 : -1));
+    const branches = await ctx.db.query("branches").collect();
+    const byId = new Map(branches.map((b: any) => [b._id, b]));
+    return rows.map((r: any) => ({ ...r, branchName: byId.get(r.branchId)?.name ?? "—" }));
+  },
+});
+
+export const monthlyHistory = query({
+  args: {
+    branchId: v.optional(v.id("branches")),
+    month: v.string(), // YYYY-MM
+  },
+  handler: async (ctx, args) => {
+    const me = await requireProfile(ctx, { allowInactive: true });
+    const prefix = args.month;
+    let bods = await ctx.db.query("bodRecords").collect();
+    let eods = await ctx.db.query("eodRecords").collect();
+    if (me.role !== "SUPER_ADMIN" && me.role !== "ACCOUNTANT") {
+      bods = bods.filter((r: any) => r.branchId === me.branchId);
+      eods = eods.filter((r: any) => r.branchId === me.branchId);
+    }
+    if (args.branchId) {
+      bods = bods.filter((r: any) => r.branchId === args.branchId);
+      eods = eods.filter((r: any) => r.branchId === args.branchId);
+    }
+    bods = bods.filter((r: any) => r.dateKey.startsWith(prefix));
+    eods = eods.filter((r: any) => r.dateKey.startsWith(prefix));
+    const branches = await ctx.db.query("branches").collect();
+    const byId = new Map(branches.map((b: any) => [b._id, b]));
+    const eodByBranchDate = new Map(eods.map((e: any) => [`${e.branchId}|${e.dateKey}`, e]));
+    const rows = bods.map((b: any) => ({
+      dateKey: b.dateKey,
+      branchId: b.branchId,
+      branchName: byId.get(b.branchId)?.name ?? "—",
+      bod: b,
+      eod: eodByBranchDate.get(`${b.branchId}|${b.dateKey}`) ?? null,
+    }));
+    // include eod-only dates
+    for (const e of eods) {
+      if (!bods.some((b: any) => b.branchId === e.branchId && b.dateKey === e.dateKey)) {
+        rows.push({
+          dateKey: e.dateKey,
+          branchId: e.branchId,
+          branchName: byId.get(e.branchId)?.name ?? "—",
+          bod: null,
+          eod: e,
+        });
+      }
+    }
+    rows.sort((a: any, b: any) => (a.dateKey > b.dateKey ? -1 : 1));
+    return rows;
+  },
+});
+
+export const shortageExcessReport = query({
+  args: {
+    branchId: v.optional(v.id("branches")),
+    dateFrom: v.optional(v.string()),
+    dateTo: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const me = await requireProfile(ctx, { allowInactive: true });
+    let rows = await ctx.db.query("eodRecords").collect();
+    if (me.role !== "SUPER_ADMIN" && me.role !== "ACCOUNTANT") {
+      rows = rows.filter((r: any) => r.branchId === me.branchId);
+    }
+    if (args.branchId) rows = rows.filter((r: any) => r.branchId === args.branchId);
+    if (args.dateFrom) rows = rows.filter((r: any) => r.dateKey >= args.dateFrom!);
+    if (args.dateTo) rows = rows.filter((r: any) => r.dateKey <= args.dateTo!);
+    rows = rows.filter((r: any) => (r.shortage ?? 0) > 0 || (r.excess ?? 0) > 0);
+    rows.sort((a: any, b: any) => (a.dateKey < b.dateKey ? 1 : -1));
+    const branches = await ctx.db.query("branches").collect();
+    const byId = new Map(branches.map((b: any) => [b._id, b]));
+    const profiles = await ctx.db.query("profiles").collect();
+    const pById = new Map(profiles.map((p: any) => [p._id, p]));
+    return rows.map((r: any) => ({
+      ...r,
+      branchName: byId.get(r.branchId)?.name ?? "—",
+      submittedByName: pById.get(r.submittedBy)?.name ?? "—",
+    }));
+  },
+});
+
+export const staffHandoverReport = query({
+  args: {
+    branchId: v.optional(v.id("branches")),
+    dateFrom: v.optional(v.number()),
+    dateTo: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const me = await requireProfile(ctx, { allowInactive: true });
+    const from = args.dateFrom ?? 0;
+    const to = (args.dateTo ?? Date.now()) + 86_399_999;
+    let rows = (await ctx.db.query("cashHandovers").collect()).filter(
+      (h: any) => h.requestedAt >= from && h.requestedAt <= to,
+    );
+    if (me.role === "FIELD_STAFF") rows = rows.filter((h: any) => h.staffId === me._id);
+    else if (me.role === "BRANCH_MANAGER") rows = rows.filter((h: any) => h.branchId === me.branchId);
+    if (args.branchId) rows = rows.filter((h: any) => h.branchId === args.branchId);
+    rows.sort((a: any, b: any) => b.requestedAt - a.requestedAt);
+    const profiles = await ctx.db.query("profiles").collect();
+    const branches = await ctx.db.query("branches").collect();
+    const pById = new Map(profiles.map((p: any) => [p._id, p]));
+    const bById = new Map(branches.map((b: any) => [b._id, b]));
+    return rows.map((h: any) => ({
+      ...h,
+      staffName: pById.get(h.staffId)?.name ?? "—",
+      staffCode: pById.get(h.staffId)?.staffId ?? "—",
+      bmName: h.bmId ? (pById.get(h.bmId)?.name ?? "—") : "—",
+      branchName: bById.get(h.branchId)?.name ?? "—",
+    }));
+  },
+});

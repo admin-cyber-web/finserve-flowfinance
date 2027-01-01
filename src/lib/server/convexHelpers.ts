@@ -91,6 +91,31 @@ export async function assertDeviceAuthorized(
 }
 
 /**
+ * Asserts that the business date is NOT EOD-locked for the given branch.
+ * Throws an AppError when a locked EOD record exists, so backdated or
+ * same-day cash mutations are rejected unless the date was reopened through
+ * the authorized SUPER_ADMIN reopening workflow (which clears the lock).
+ */
+export async function assertBusinessDateOpen(
+  ctx: Ctx,
+  branchId: Id<"branches"> | null | undefined,
+  dateKey: string,
+): Promise<void> {
+  if (!branchId) return;
+  const eod = await ctx.db
+    .query("eodRecords")
+    .withIndex("by_branch_date", (q: any) =>
+      q.eq("branchId", branchId).eq("dateKey", dateKey),
+    )
+    .unique();
+  if (eod && eod.locked === true) {
+    throw new AppError(
+      `Business date ${dateKey} is EOD-locked for this branch. Reopen it through the authorized SUPER_ADMIN workflow (with a reason) before posting.`,
+    );
+  }
+}
+
+/**
  * The profile used for authorization. Rejects blocked/suspended/deactivated
  * accounts for anything that mutates data — historical records stay readable.
  * Device authorization is NOT part of this check: device verification no longer

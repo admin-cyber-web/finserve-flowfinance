@@ -25,7 +25,7 @@ export default function BodEodPage() {
   const [branchId, setBranchId] = useState<Id<"branches"> | null>(null);
   const effectiveBranchId = branchId ?? (profile?.branch?._id ?? null);
 
-  const [tab, setTab] = useState<"bod" | "register" | "eod" | "monitor">("bod");
+  const [tab, setTab] = useState<"bod" | "register" | "eod" | "monitor" | "reports">("bod");
   const [dateKey, setDateKey] = useState<string>(new Date().toISOString().slice(0, 10));
 
   const bodStatus = useQuery(
@@ -43,6 +43,23 @@ export default function BodEodPage() {
   const monitoring = useQuery(
     api.bodEod.listBranchMonitoring,
     isSuper ? { dateKey } : "skip",
+  );
+
+  const [reportMonth, setReportMonth] = useState<string>(new Date().toISOString().slice(0, 7));
+  const [reportDateFrom, setReportDateFrom] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [reportDateTo, setReportDateTo] = useState<string>(new Date().toISOString().slice(0, 10));
+
+  const monthly = useQuery(
+    api.bodEod.monthlyHistory,
+    tab === "reports" ? { branchId: effectiveBranchId ?? undefined, month: reportMonth } : "skip",
+  );
+  const shortageExcess = useQuery(
+    api.bodEod.shortageExcessReport,
+    tab === "reports" ? { branchId: effectiveBranchId ?? undefined, dateFrom: reportDateFrom, dateTo: reportDateTo } : "skip",
+  );
+  const handovers = useQuery(
+    api.bodEod.staffHandoverReport,
+    tab === "reports" ? { branchId: effectiveBranchId ?? undefined, dateFrom: new Date(reportDateFrom).getTime(), dateTo: new Date(reportDateTo).getTime() } : "skip",
   );
 
   // BOD form state
@@ -139,13 +156,13 @@ export default function BodEodPage() {
       </div>
 
       <div className="flex gap-2 border-b-2 border-ink">
-        {(["bod", "register", "eod", "monitor"] as const).map((t) => (
+        {(["bod", "register", "eod", "monitor", "reports"] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
             className={`px-3 py-1.5 text-xs font-black uppercase tracking-wide ${tab === t ? "bg-gold text-ink" : "text-ink/60"}`}
           >
-            {t === "bod" ? "BOD" : t === "register" ? "Cash Register" : t === "eod" ? "EOD" : "Monitoring"}
+            {t === "bod" ? "BOD" : t === "register" ? "Cash Register" : t === "eod" ? "EOD" : t === "monitor" ? "Monitoring" : "Reports"}
           </button>
         ))}
       </div>
@@ -350,6 +367,99 @@ export default function BodEodPage() {
               </table>
             </div>
           )}
+        </div>
+      )}
+      {tab === "reports" && (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center gap-3 print:hidden">
+            <button onClick={() => window.print()} className="border-2 border-ink bg-gold px-4 py-2 text-xs font-black uppercase">Print / PDF</button>
+            <label className="text-xs font-bold">Month <input type="month" className="ml-1 border-2 border-ink px-1 py-0.5" value={reportMonth} onChange={(e) => setReportMonth(e.target.value)} /></label>
+            <label className="text-xs font-bold">From <input type="date" className="ml-1 border-2 border-ink px-1 py-0.5" value={reportDateFrom} onChange={(e) => setReportDateFrom(e.target.value)} /></label>
+            <label className="text-xs font-bold">To <input type="date" className="ml-1 border-2 border-ink px-1 py-0.5" value={reportDateTo} onChange={(e) => setReportDateTo(e.target.value)} /></label>
+          </div>
+
+          <div className="space-y-2">
+            <h2 className="text-sm font-black uppercase">Monthly BOD/EOD History — {reportMonth}</h2>
+            <div className="overflow-x-auto border-2 border-ink bg-white">
+              <table className="w-full text-xs">
+                <thead><tr className="border-b-2 border-ink bg-muted">
+                  <th className="p-2 text-left">Date</th><th className="p-2 text-left">Branch</th>
+                  <th className="p-2 text-right">BOD Opening</th><th className="p-2 text-right">EOD Expected</th>
+                  <th className="p-2 text-right">EOD Actual</th><th className="p-2 text-right">Shortage</th><th className="p-2 text-right">Excess</th>
+                  <th className="p-2 text-center">Locked</th>
+                </tr></thead>
+                <tbody>
+                  {(monthly ?? []).map((r: any, i: number) => (
+                    <tr key={i} className="border-b border-ink/20">
+                      <td className="p-2">{r.dateKey}</td>
+                      <td className="p-2">{r.branchName}</td>
+                      <td className="p-2 text-right">{r.bod ? `₹${r.bod.actualOpeningCash}` : "—"}</td>
+                      <td className="p-2 text-right">{r.eod ? `₹${r.eod.expectedClosingCash}` : "—"}</td>
+                      <td className="p-2 text-right">{r.eod ? `₹${r.eod.actualClosingCash}` : "—"}</td>
+                      <td className="p-2 text-right">{r.eod ? `₹${r.eod.shortage}` : "—"}</td>
+                      <td className="p-2 text-right">{r.eod ? `₹${r.eod.excess}` : "—"}</td>
+                      <td className="p-2 text-center">{r.eod?.locked ? "Yes" : "No"}</td>
+                    </tr>
+                  ))}
+                  {(monthly ?? []).length === 0 && <tr><td colSpan={8} className="p-3 text-center">No records.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <h2 className="text-sm font-black uppercase">Cash Shortage / Excess Report</h2>
+            <div className="overflow-x-auto border-2 border-ink bg-white">
+              <table className="w-full text-xs">
+                <thead><tr className="border-b-2 border-ink bg-muted">
+                  <th className="p-2 text-left">Date</th><th className="p-2 text-left">Branch</th>
+                  <th className="p-2 text-right">Expected</th><th className="p-2 text-right">Actual</th>
+                  <th className="p-2 text-right">Shortage</th><th className="p-2 text-right">Excess</th>
+                  <th className="p-2 text-left">Submitted by</th>
+                </tr></thead>
+                <tbody>
+                  {(shortageExcess ?? []).map((r: any) => (
+                    <tr key={r._id} className="border-b border-ink/20">
+                      <td className="p-2">{r.dateKey}</td>
+                      <td className="p-2">{r.branchName}</td>
+                      <td className="p-2 text-right">₹{r.expectedClosingCash}</td>
+                      <td className="p-2 text-right">₹{r.actualClosingCash}</td>
+                      <td className="p-2 text-right">₹{r.shortage}</td>
+                      <td className="p-2 text-right">₹{r.excess}</td>
+                      <td className="p-2">{r.submittedByName}</td>
+                    </tr>
+                  ))}
+                  {(shortageExcess ?? []).length === 0 && <tr><td colSpan={7} className="p-3 text-center">No discrepancies.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <h2 className="text-sm font-black uppercase">Staff Cash Handover Report</h2>
+            <div className="overflow-x-auto border-2 border-ink bg-white">
+              <table className="w-full text-xs">
+                <thead><tr className="border-b-2 border-ink bg-muted">
+                  <th className="p-2 text-left">Date</th><th className="p-2 text-left">Staff</th>
+                  <th className="p-2 text-left">Branch</th><th className="p-2 text-right">Amount</th>
+                  <th className="p-2 text-center">Status</th><th className="p-2 text-left">BM</th>
+                </tr></thead>
+                <tbody>
+                  {(handovers ?? []).map((h: any) => (
+                    <tr key={h._id} className="border-b border-ink/20">
+                      <td className="p-2">{new Date(h.requestedAt).toLocaleDateString()}</td>
+                      <td className="p-2">{h.staffName} ({h.staffCode})</td>
+                      <td className="p-2">{h.branchName}</td>
+                      <td className="p-2 text-right">₹{h.amount}</td>
+                      <td className="p-2 text-center">{h.status}</td>
+                      <td className="p-2">{h.bmName}</td>
+                    </tr>
+                  ))}
+                  {(handovers ?? []).length === 0 && <tr><td colSpan={6} className="p-3 text-center">No handovers.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       )}
     </div>

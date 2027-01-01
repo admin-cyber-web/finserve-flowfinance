@@ -6,6 +6,7 @@ import {
   istDateKey,
   logAudit,
   notify,
+  assertBusinessDateOpen,
   requirePermission,
   requireProfile,
   requireRole,
@@ -793,6 +794,7 @@ export const decideHandover = mutation({
     }
 
     // Acceptance moves cash in the ledger — never a balance edit.
+    await assertBusinessDateOpen(ctx, handover.branchId, istDateKey(now));
     const wallet = await ctx.db
       .query("wallets")
       .withIndex("by_profile", (q) => q.eq("profileId", handover.staffId))
@@ -914,6 +916,8 @@ export const issueCash = mutation({
     const amount = money(args.amount, "amount");
     const now = Date.now();
 
+    await assertBusinessDateOpen(ctx, staff.branchId ?? wallet.branchId, istDateKey(now));
+
     const code = `CI${String(
       (await ctx.db.query("cashIssues").collect()).reduce(
         (max, i) =>
@@ -1008,6 +1012,7 @@ export const submitExpense = mutation({
     const me = await requireProfile(ctx);
     requirePermission(me, "cash_handover");
     if (!me.branchId) throw new AppError("No branch assigned.");
+    await assertBusinessDateOpen(ctx, me.branchId, istDateKey(Date.now()));
     const amount = money(args.amount, "amount");
     const category = requiredString(args.category, "category", 60);
     const remarks = requiredString(args.remarks, "remarks", 300);
@@ -1090,6 +1095,7 @@ export const decideExpense = mutation({
     await ctx.db.patch(expenseId, { status: next, approvedBy: me._id });
 
     if (next === "APPROVED") {
+      await assertBusinessDateOpen(ctx, expense.branchId, istDateKey(now));
       const wallet = await ctx.db
         .query("wallets")
         .withIndex("by_profile", (q) => q.eq("profileId", expense.profileId))
