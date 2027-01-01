@@ -5,6 +5,7 @@ import {
   getWalletByProfile,
   logAudit,
   notify,
+  assertBusinessDateOpen,
   requirePermission,
   requireProfile,
   walletBalance,
@@ -12,6 +13,7 @@ import {
 } from "../lib/server/convexHelpers";
 import { utilization, walletWarning } from "../lib/finance/wallet";
 import { requiredString, money, oneOf } from "../lib/finance/validate";
+import { istDateKey } from "../lib/server/convexHelpers";
 import type { Id } from "./_generated/dataModel";
 
 /** Own wallet: balance derived from the immutable ledger, never stored. */
@@ -111,6 +113,8 @@ export const adjust = mutation({
     const direction = oneOf(args.direction, ["CREDIT", "DEBIT"] as const, "direction");
     const amount = money(args.amount, "amount");
     const reason = requiredString(args.reason, "reason", 300);
+
+    await assertBusinessDateOpen(ctx, wallet.branchId, istDateKey(Date.now()));
 
     const result = await writeWalletTx(ctx, {
       walletId: wallet._id,

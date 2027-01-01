@@ -21,6 +21,7 @@ import type { Frequency, InterestMethod, PayMode } from "../finance/types";
 import { evaluateEligibility } from "../finance/eligibility";
 import {
   AppError,
+  assertBusinessDateOpen,
   daySuffix,
   istDateKey,
   logAudit,
@@ -221,6 +222,8 @@ export async function disburseLoan(
   if (!["APPROVED", "DISBURSED"].includes(loan.status)) {
     throw new AppError(`Loan is ${loan.status} — only an approved loan can be disbursed.`);
   }
+
+  await assertBusinessDateOpen(ctx, loan.branchId, istDateKey(nowMs));
 
   const [client, staff] = await Promise.all([
     ctx.db.get(loan.clientId),
@@ -427,6 +430,8 @@ export async function recordCollection(
   if (!["ACTIVE", "OVERDUE", "DISBURSED"].includes(loan.status)) {
     throw new AppError(`Loan ${fmtId(loan.loanId)} is ${loan.status} — no collections accepted.`);
   }
+
+  await assertBusinessDateOpen(ctx, loan.branchId, istDateKey(nowMs));
 
   const rows = await ctx.db
     .query("loanSchedules")
@@ -637,6 +642,8 @@ export async function reverseCollection(
   if (original.status !== "NORMAL") {
     throw new AppError("Only a normal collection can be reversed.");
   }
+
+  await assertBusinessDateOpen(ctx, original.branchId, istDateKey(nowMs));
   if (actor.role !== "SUPER_ADMIN" && actor.role !== "BRANCH_MANAGER") {
     throw new AppError("Only a Branch Manager or Admin can reverse a transaction.");
   }
